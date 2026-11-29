@@ -13,6 +13,7 @@ import { CalendarLabelsResult, CalendarTransferResult } from '../../shared/types
 import { gapi } from './google';
 import { graph, outlookCategoryColors } from './microsoft';
 import { deleteCalendarObject, fetchCalendarObjects, putCalendarObject } from './caldav';
+import { TZ, graphTimeZone, icsLocal, wall, ymd } from './timezone';
 
 // Copies or moves every event of one calendar to another one, whatever the providers are. Repeating
 // events stay one repeating event (RRULE / Outlook recurrence), changed or cancelled occurrences are kept,
@@ -45,12 +46,6 @@ export interface Item {
   categories?: string[];
 }
 
-const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels';
-const pad = (n: number) => String(n).padStart(2, '0');
-const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-/** wall-clock time in this computer's time zone, e.g. 2026-11-12T08:00:00 */
-export const wall = (d: Date) => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-const icsLocal = (d: Date) => wall(d).replace(/[-:]/g, '');
 const icsDate = (d: Date) => ymd(d).replace(/-/g, '');
 const localDate = (s: string) => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const sameSlot = (a: Date, b: Date, allDay: boolean) => allDay ? ymd(a) === ymd(b) : Math.abs(a.getTime() - b.getTime()) < 60_000;
@@ -244,7 +239,7 @@ async function writeOutlook(accountId: number, calId: string, it: Item): Promise
   const note = it.attendees.length ? `\n\nDeelnemers: ${it.attendees.join(', ')}` : '';
   const recurrence = it.rrule ? rruleToGraph(it.rrule, it.start, it.allDay) : null;
   if (it.rrule && !recurrence) { for (const d of expand(it, it.start, horizonFor(it))) await writeOutlook(accountId, calId, { ...it, rrule: undefined, exdates: [], start: d, end: new Date(d.getTime() + (it.end.getTime() - it.start.getTime())) }); return []; }
-  const when = (d: Date) => ({ dateTime: it.allDay ? `${ymd(d)}T00:00:00` : wall(d), timeZone: TZ });
+  const when = (d: Date) => ({ dateTime: it.allDay ? `${ymd(d)}T00:00:00` : wall(d), timeZone: graphTimeZone() });
   const created = await graph(accountId, `/me/calendars/${encodeURIComponent(calId)}/events`, { method: 'POST', body: JSON.stringify({ subject: it.title, body: { contentType: 'text', content: (it.description ?? '') + note }, location: { displayName: it.location ?? '' }, isAllDay: it.allDay, start: when(it.start), end: when(it.end), showAs: it.showAs === 'elsewhere' ? 'workingElsewhere' : it.showAs ?? 'busy', sensitivity: it.isPrivate ? 'private' : 'normal', isReminderOn: false, ...(it.categories?.length ? { categories: it.categories } : {}), ...(recurrence ? { recurrence } : {}) }) });
   if (recurrence && it.exdates.length && created?.id) {
     const from = new Date(Math.min(...it.exdates.map(d => d.getTime())) - 86400000), to = new Date(Math.max(...it.exdates.map(d => d.getTime())) + 2 * 86400000);
