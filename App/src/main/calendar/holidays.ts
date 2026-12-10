@@ -5,15 +5,15 @@
 **/
 
 import { IcsEvent } from './ics';
+import { Language } from '../../shared/types';
 
-// Belgian public holidays (the ten legal holidays plus Easter and Whit Sunday), computed locally
-// so they appear once instead of once per mailbox.
 const NAMES = {
   nl: { newYear: 'Nieuwjaar', easter: 'Pasen', easterMonday: 'Paasmaandag', labour: 'Dag van de Arbeid', ascension: 'O.L.H. Hemelvaart', pentecost: 'Pinksteren', whitMonday: 'Pinkstermaandag', national: 'Nationale feestdag', assumption: 'O.L.V. Hemelvaart', allSaints: 'Allerheiligen', armistice: 'Wapenstilstand', christmas: 'Kerstmis' },
-  en: { newYear: "New Year's Day", easter: 'Easter Sunday', easterMonday: 'Easter Monday', labour: 'Labour Day', ascension: 'Ascension Day', pentecost: 'Whit Sunday', whitMonday: 'Whit Monday', national: 'Belgian National Day', assumption: 'Assumption Day', allSaints: "All Saints' Day", armistice: 'Armistice Day', christmas: 'Christmas Day' }
+  en: { newYear: "New Year's Day", easter: 'Easter Sunday', easterMonday: 'Easter Monday', labour: 'Labour Day', ascension: 'Ascension Day', pentecost: 'Whit Sunday', whitMonday: 'Whit Monday', national: 'Belgian National Day', assumption: 'Assumption Day', allSaints: "All Saints' Day", armistice: 'Armistice Day', christmas: 'Christmas Day' },
+  fr: { newYear: 'Nouvel An', easter: 'Pâques', easterMonday: 'Lundi de Pâques', labour: 'Fête du Travail', ascension: 'Ascension', pentecost: 'Pentecôte', whitMonday: 'Lundi de Pentecôte', national: 'Fête nationale', assumption: 'Assomption', allSaints: 'Toussaint', armistice: 'Armistice', christmas: 'Noël' },
+  de: { newYear: 'Neujahr', easter: 'Ostersonntag', easterMonday: 'Ostermontag', labour: 'Tag der Arbeit', ascension: 'Christi Himmelfahrt', pentecost: 'Pfingstsonntag', whitMonday: 'Pfingstmontag', national: 'Belgischer Nationalfeiertag', assumption: 'Mariä Himmelfahrt', allSaints: 'Allerheiligen', armistice: 'Waffenstillstand', christmas: 'Weihnachten' }
 };
 
-/** Easter Sunday (Gregorian calendar, anonymous algorithm) as a UTC date. */
 export function easterSunday(year: number): Date {
   const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
   const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
@@ -22,7 +22,7 @@ export function easterSunday(year: number): Date {
   return new Date(Date.UTC(year, month - 1, day));
 }
 
-export function belgianHolidays(start: Date, end: Date, language: 'nl' | 'en' = 'nl'): IcsEvent[] {
+export function belgianHolidays(start: Date, end: Date, language: Language = 'nl'): IcsEvent[] {
   const n = NAMES[language] ?? NAMES.nl;
   const out: IcsEvent[] = [];
   const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -39,7 +39,6 @@ export function belgianHolidays(start: Date, end: Date, language: 'nl' | 'en' = 
   return out;
 }
 
-/** Birthday and holiday calendars that mail providers add on their own; DHMail shows its own shared ones instead. */
 const BUILT_IN_ID = /#(contacts|holiday)@group\.v\.calendar\.google\.com/i;
 const BUILT_IN_NAME = /^(birthdays?|verjaardagen|geburtstage|anniversaires|compleanni|cumpleaños|contacts?|contactpersonen)$|\b(holidays|feestdagen|feiertage|jours fériés|días festivos)\b/i;
 export const isBuiltInExtraCalendar = (id: string, name: string) => BUILT_IN_ID.test(decodeURIComponent(id)) || BUILT_IN_NAME.test(name.trim());

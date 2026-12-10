@@ -32,7 +32,9 @@ import { suggestPlaces } from './geo';
 import { changePin, isUnlocked, lockStatus, setupPin, unlock } from './core/lock';
 import { testNotification } from './notify';
 import { writeGroupTheme } from './core/group-theme';
-const OPEN_WHILE_LOCKED = new Set(['app:info', 'app:window', 'settings:get', 'lock:status', 'lock:setup', 'lock:unlock']);
+import { summonIcarus } from './icarus';
+const safeName = (name: string) => basename(String(name ?? '').replace(/[\\/]/g, '_')).replace(/[<>:"|?*\x00-\x1f]/g, '_').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 180) || 'attachment';
+const OPEN_WHILE_LOCKED = new Set(['app:info', 'app:window', 'settings:get', 'lock:status', 'lock:setup', 'lock:unlock', 'icarus:summon']);
 type Handlers = { [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>> };
 export function activateAccount(account: Account) { mail.startAccount(account); importOutlookCategories(account).catch(err => log('outlook categories failed', err?.message)); cal.ensureAccountCalendars(account); contacts.ensureAccountSources(account); cal.syncAccountCalendars(account).catch(err => log('calendar activation failed', err?.message)); if (account.features.contacts) contacts.syncAllContacts().catch(err => log('contacts activation failed', err?.message)); }
 export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: () => BrowserWindow | null) {
@@ -41,12 +43,13 @@ export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: 
     'app:info': () => ({ version: app.getVersion(), dataPath: app.getPath('userData'), platform: process.platform }),
     'app:testNotification': () => testNotification(focusWindow),
     'app:copyText': text => { clipboard.writeText(String(text ?? '')); },
-    'geo:suggest': (query, lang) => suggestPlaces(String(query ?? '').slice(0, 200), lang === 'en' ? 'en' : 'nl'),
+    'geo:suggest': (query, lang) => suggestPlaces(String(query ?? '').slice(0, 200), ['nl', 'en', 'fr', 'de'].includes(lang ?? '') ? lang : 'en'),
     'app:openExternal': url => { if (/^(https?|mailto|tel):/i.test(url)) shell.openExternal(url); },
     'app:pickFiles': async () => { const r = await dialog.showOpenDialog(win()!, { properties: ['openFile', 'multiSelections'] }); return Promise.all(r.filePaths.map(async p => ({ path: p, name: basename(p), size: (await stat(p)).size }))); },
     'app:pickFile': async filters => { const r = await dialog.showOpenDialog(win()!, { properties: ['openFile'], filters }); const p = r.filePaths[0]; if (!p) return null; return { path: p, name: basename(p), content: await readFile(p, 'utf8') }; },
     'app:window': action => { const w = win(); if (!w) return; if (action === 'minimize') w.minimize(); else if (action === 'close') w.close(); else if (action === 'modal' || action === 'modeless') { const modal = action === 'modal'; w.setMinimizable(!modal); w.setMaximizable(!modal); w.setClosable(!modal); } },
     'settings:get': () => getSettings(),
+    'icarus:summon': (x, y) => summonIcarus(win() ?? null, Number(x), Number(y)),
     'settings:set': patch => { const saved = setSettings(patch); if (patch.theme) writeGroupTheme(saved.theme); return saved; },
     'lock:status': () => lockStatus(),
     'lock:setup': pin => setupPin(String(pin ?? '')),
@@ -71,7 +74,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: 
     'mail:list': query => mail.listMessages(query),
     'mail:searchServer': (accountId, folderId, query) => mail.searchServer(accountId, folderId, query),
     'mail:get': (ref, markSeen) => mail.getMessage(ref, markSeen),
-    'mail:attachment': async (ref, index) => { const a = await mail.getAttachment(ref, index); if (!a) return null; const r = await dialog.showSaveDialog(win()!, { defaultPath: join(app.getPath('downloads'), a.filename) }); if (r.canceled || !r.filePath) return null; await writeFile(r.filePath, a.content); return r.filePath; },
+    'mail:attachment': async (ref, index) => { const a = await mail.getAttachment(ref, index); if (!a) return null; const r = await dialog.showSaveDialog(win()!, { defaultPath: join(app.getPath('downloads'), safeName(a.filename)) }); if (r.canceled || !r.filePath) return null; await writeFile(r.filePath, a.content); return r.filePath; },
     'mail:setFlags': (refs, flags) => mail.setFlags(refs, flags),
     'mail:move': (refs, target) => mail.moveMessages(refs, target),
     'mail:delete': refs => mail.deleteMessages(refs),

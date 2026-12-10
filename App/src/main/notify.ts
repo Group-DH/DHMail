@@ -9,11 +9,9 @@ import { getSettings } from './core/settings';
 import { getAccount } from './accounts/accounts';
 import { Account, MessageSummary } from '../shared/types';
 export const APP_ID = 'com.eliasdehondt.dhmail';
-const TEXT = { nl: { noSubject: '(geen onderwerp)', inbox: 'Postvak IN', many: (n: number) => `${n} nieuwe e-mails`, testTitle: 'Meldingen staan aan', testBody: 'Zo ziet een melding van DHMail eruit.' }, en: { noSubject: '(no subject)', inbox: 'Inbox', many: (n: number) => `${n} new emails`, testTitle: 'Notifications are on', testBody: 'This is what a DHMail notification looks like.' } };
-const text = () => TEXT[getSettings().language === 'en' ? 'en' : 'nl'];
-// Windows only shows toasts for an app with an AppUserModelID that matches its Start menu shortcut (electron-builder uses the appId)
+const TEXT = { nl: { noSubject: '(geen onderwerp)', inbox: 'Postvak IN', many: (n: number) => `${n} nieuwe e-mails`, testTitle: 'Meldingen staan aan', testBody: 'Zo ziet een melding van DHMail eruit.' }, en: { noSubject: '(no subject)', inbox: 'Inbox', many: (n: number) => `${n} new emails`, testTitle: 'Notifications are on', testBody: 'This is what a DHMail notification looks like.' }, fr: { noSubject: '(sans objet)', inbox: 'Boîte de réception', many: (n: number) => `${n} nouveaux e-mails`, testTitle: 'Les notifications sont activées', testBody: 'Voici à quoi ressemble une notification de DHMail.' }, de: { noSubject: '(kein Betreff)', inbox: 'Posteingang', many: (n: number) => `${n} neue E-Mails`, testTitle: 'Benachrichtigungen sind aktiv', testBody: 'So sieht eine Benachrichtigung von DHMail aus.' } };
+const text = () => TEXT[getSettings().language] ?? TEXT.en;
 export function initNotifications() { if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? APP_ID : process.execPath); }
-// keep a reference, otherwise Windows can garbage-collect the notification and the click handler is lost
 const live: Notification[] = [];
 function show(options: Electron.NotificationConstructorOptions, onClick: () => void) { const n = new Notification({ silent: false, ...options }); n.on('click', onClick); n.on('close', () => { const i = live.indexOf(n); if (i >= 0) live.splice(i, 1); }); live.push(n); while (live.length > 20) live.shift(); n.show(); }
 const mailbox = (a: Account | null) => !a ? text().inbox : a.name && a.name.toLowerCase() !== a.email.toLowerCase() ? `${a.name} · ${a.email}` : a.email;

@@ -14,6 +14,7 @@
       "ACCOUNT_ERRORS": "{{count}} account(s) met een probleem",
       "LIGHT_MODE": "Licht thema",
       "DARK_MODE": "Donker thema",
+      "ICARUS": "Icarus roepen",
       "START_FAILED": "DHMail kon niet starten",
       "CANCEL": "Annuleren",
       "DELETE": "Verwijderen",

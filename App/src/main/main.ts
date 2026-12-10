@@ -25,9 +25,11 @@ import { ensureDefaultCategories } from './mail/categories';
 import { applyRules } from './mail/rules';
 import { initNotifications, notifyNewMail } from './notify';
 import { attachContextMenu } from './context-menu';
+import { guardLaunch, testUserData, trustIpc } from './core/security';
+import { startGroupStatus } from './core/group-status';
+guardLaunch();
 protocol.registerSchemesAsPrivileged([{ scheme: 'dhmail', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
-if (process.env['DHMAIL_USER_DATA']) app.setPath('userData', process.env['DHMAIL_USER_DATA']);
-else moveOldUserData();
+if (!testUserData('DHMAIL_USER_DATA')) moveOldUserData();
 const RENDERER = join(__dirname, '..', '..', 'renderer', 'browser');
 let win: BrowserWindow | null = null;
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -38,7 +40,7 @@ function serveRenderer() { protocol.handle('dhmail', request => { const url = ne
 function syncGroupTheme() { const shared = readGroupTheme(), theme = getSettings().theme; if (!shared) writeGroupTheme(theme); else if (shared !== theme) setSettings({ theme: shared }); watchGroupTheme(next => { if (getSettings().theme === next) return; win?.webContents.send('settings:changed', setSettings({ theme: next })); }); }
 function focusWindow() { if (!win) createWindow(); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } return win; }
 function scheduler() { let mailTick = 0, calendarTick = 0, contactsTick = 0; setInterval(() => { const s = getSettings(); mailTick++; calendarTick++; contactsTick++; if (mailTick >= Math.max(1, s.syncIntervalMinutes)) { mailTick = 0; for (const a of listAccounts()) if (a.features.mail) { mail.syncSpecial(a.id, 'inbox').then(() => mail.syncSpecial(a.id, 'sent')).catch(() => {}); mail.refreshCounts(a.id).catch(() => {}); } } if (calendarTick >= 30) { calendarTick = 0; for (const a of listAccounts()) importOutlookCategories(a).catch(() => {}); syncAllCalendars().catch(() => {}); } if (contactsTick >= 60) { contactsTick = 0; syncAllContacts().catch(() => {}); } }, 60_000).unref(); }
-app.whenReady().then(() => { serveRenderer(); openDb(join(app.getPath('userData'), 'dhmail.db')); syncGroupTheme(); ensureDefaultCalendars(); migrateAccountSignatures(); ensureLocalSource(); ensureDefaultCategories(); mail.setArrivalFilter((accountId, messages) => applyRules(accountId, messages)); registerIpc(() => win, focusWindow); createWindow(); bus.on('event', (channel: string, payload: any) => { win?.webContents.send(channel, payload); if (channel === 'mail:new') notifyNewMail(payload, focusWindow); }); nativeTheme.on('updated', () => win?.webContents.send('theme:system', { dark: nativeTheme.shouldUseDarkColors })); for (const account of listAccounts()) activateAccount(account); syncAllCalendars().catch(() => {}); scheduler(); log('DHMail started', app.getVersion()); });
+app.whenReady().then(() => { serveRenderer(); openDb(join(app.getPath('userData'), 'dhmail.db')); syncGroupTheme(); ensureDefaultCalendars(); migrateAccountSignatures(); ensureLocalSource(); ensureDefaultCategories(); mail.setArrivalFilter((accountId, messages) => applyRules(accountId, messages)); trustIpc('dhmail://app/'); registerIpc(() => win, focusWindow); createWindow(); bus.on('event', (channel: string, payload: any) => { win?.webContents.send(channel, payload); if (channel === 'mail:new') notifyNewMail(payload, focusWindow); }); nativeTheme.on('updated', () => win?.webContents.send('theme:system', { dark: nativeTheme.shouldUseDarkColors })); for (const account of listAccounts()) activateAccount(account); syncAllCalendars().catch(() => {}); scheduler(); startGroupStatus(); log('DHMail started', app.getVersion()); });
 app.on('second-instance', () => { focusWindow(); });
 app.on('activate', () => { if (!win) createWindow(); });
 app.on('window-all-closed', () => app.quit());

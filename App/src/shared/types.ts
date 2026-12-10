@@ -27,30 +27,26 @@ export interface ListQuery { accountId: number; folderId: number; offset: number
 export interface ListResult { messages: MessageSummary[]; related?: MessageSummary[]; total: number; serverTotal: number; }
 export interface MessageRef { accountId: number; folderId: number; uid: number; }
 export interface OutgoingAttachment { filename: string; path?: string; contentBase64?: string; contentType?: string; size: number; }
-export interface OutgoingMail { /** calendar invitation (iMIP) sent along with the mail */ icalEvent?: { method: string; content: string }; accountId: number; from?: string; to: string[]; cc: string[]; bcc: string[]; subject: string; html: string; text?: string; attachments: OutgoingAttachment[]; inReplyTo?: string | null; references?: string[]; answered?: MessageRef | null; forwardOf?: MessageRef | null; draftUid?: number | null; }
+export interface OutgoingMail { icalEvent?: { method: string; content: string }; accountId: number; from?: string; to: string[]; cc: string[]; bcc: string[]; subject: string; html: string; text?: string; attachments: OutgoingAttachment[]; inReplyTo?: string | null; references?: string[]; answered?: MessageRef | null; forwardOf?: MessageRef | null; draftUid?: number | null; }
 export interface DraftResult { uid: number | null; }
 export interface Category { id: number; name: string; color: string; sortOrder: number; }
 export type RuleField = 'from' | 'to' | 'subject';
-/** value: one or more texts separated by commas; the condition holds when the field contains one of them */
 export interface RuleCondition { field: RuleField; value: string; }
 export type RuleDestination = 'none' | 'folder' | 'archive' | 'junk' | 'trash';
-export interface RuleActions { destination: RuleDestination; /** folder path in the rule's mailbox (destination 'folder') */ folderPath: string | null; categoryIds: number[]; markRead: boolean; flag: boolean; }
-/** a mail rule: new mail in the inbox that matches the conditions gets the actions; accountId null = every mailbox */
-export interface MailRule { id: number; name: string; accountId: number | null; enabled: boolean; matchAll: boolean; conditions: RuleCondition[]; actions: RuleActions; /** do not apply later rules to a mail this rule matched */ stop: boolean; sortOrder: number; }
+export interface RuleActions { destination: RuleDestination; folderPath: string | null; categoryIds: number[]; markRead: boolean; flag: boolean; }
+export interface MailRule { id: number; name: string; accountId: number | null; enabled: boolean; matchAll: boolean; conditions: RuleCondition[]; actions: RuleActions; stop: boolean; sortOrder: number; }
 export interface RuleRunResult { checked: number; matched: number; }
 export interface Calendar { id: number; accountId: number | null; source: CalendarSource; remoteId: string | null; name: string; color: string; url: string | null; username: string | null; visible: boolean; readOnly: boolean; group: string; sortOrder: number; lastSync: string | null; error: string | null; }
 export interface Attendee { name: string; email: string; status: string; }
-/** how an event shows in the free/busy view (Outlook: showAs, Google: transparency / event type, iCalendar: TRANSP / BUSYSTATUS) */
 export type ShowAs = 'busy' | 'free' | 'tentative' | 'oof' | 'elsewhere';
 export interface CalendarEvent { showAs: ShowAs; isPrivate: boolean; id: number; calendarId: number; uid: string; remoteId: string | null; title: string; description: string; location: string; start: string; end: string; allDay: boolean; status: string; organizer: string | null; attendees: Attendee[]; recurring: boolean; color: string; readOnly: boolean; categories: EventCategory[]; }
 export interface EventCategory { name: string; color: string; }
-/** the labels that occur in one calendar (all its events, not only the ones on screen) */
-export interface CalendarLabels { calendarId: number; labels: string[]; /** some events have no label */ unlabeled: boolean; }
-export interface Signature { id: number; name: string; html: string; /** mailboxes that use this signature by default */ accountIds: number[]; }
+export interface CalendarLabels { calendarId: number; labels: string[]; unlabeled: boolean; }
+export interface Signature { id: number; name: string; html: string; accountIds: number[]; }
 export interface SignatureInput { id?: number; name: string; html: string; accountIds: number[]; }
-export interface CalendarLabelsResult { /** source events with labels */ total: number; updated: number; /** not found in the target */ unmatched: number; failed: number; errors: string[]; }
-export interface CalendarTransferResult { total: number; copied: number; /** already in the target (not written again) */ skipped: number; /** events that got labels */ labelled: number; failed: number; deleted: number; errors: string[]; /** move: everything was copied and removed from the source */ movedAll: boolean; }
-export interface EventInput { id?: number; calendarId: number; title: string; description: string; location: string; start: string; end: string; allDay: boolean; /** e-mail addresses to invite; undefined = leave the guest list as it is */ attendees?: string[]; showAs?: ShowAs; isPrivate?: boolean; }
+export interface CalendarLabelsResult { total: number; updated: number; unmatched: number; failed: number; errors: string[]; }
+export interface CalendarTransferResult { total: number; copied: number; skipped: number; labelled: number; failed: number; deleted: number; errors: string[]; movedAll: boolean; }
+export interface EventInput { id?: number; calendarId: number; title: string; description: string; location: string; start: string; end: string; allDay: boolean; attendees?: string[]; showAs?: ShowAs; isPrivate?: boolean; }
 export interface CalendarInput { source: CalendarSource; name: string; color: string; url?: string; username?: string; password?: string; icsData?: string; }
 export interface ContactField { value: string; label: string; }
 export interface Contact { id: number; source: ContactSourceKind; accountId: number | null; sourceId: number | null; remoteId: string | null; displayName: string; firstName: string; lastName: string; emails: ContactField[]; phones: ContactField[]; company: string; title: string; notes: string; birthday: string | null; photo: string | null; readOnly: boolean; updatedAt: string; }
@@ -60,7 +56,9 @@ export interface ContactSource { id: number; accountId: number | null; kind: Con
 export interface ContactSourceInput { name: string; url: string; username: string; password: string; }
 export interface PlaceSuggestion { label: string; title: string; detail: string; }
 export interface Suggestion { name: string; address: string; source: string; }
-export interface Settings { theme: 'light' | 'dark' | 'system'; language: 'nl' | 'en'; blockRemoteImages: boolean; notifications: boolean; markReadDelaySeconds: number; syncIntervalMinutes: number; weekStartsOn: number; workDayStart: number; workDayEnd: number; googleClientId: string; googleClientSecret: string; microsoftClientId: string; microsoftTenant: string; defaultAccountId: number | null; darkMailBodies: boolean; autoLockMinutes: number; notifyMutedAccounts: number[]; /** calendar id → labels (lower case, '' = events without a label) whose events are hidden */ calendarHiddenLabels: Record<string, string[]>; }
+export type Language = 'nl' | 'en' | 'fr' | 'de';
+export const LANGUAGES: Language[] = ['nl', 'en', 'fr', 'de'];
+export interface Settings { theme: 'light' | 'dark' | 'system'; language: Language; blockRemoteImages: boolean; notifications: boolean; markReadDelaySeconds: number; syncIntervalMinutes: number; weekStartsOn: number; workDayStart: number; workDayEnd: number; googleClientId: string; googleClientSecret: string; microsoftClientId: string; microsoftTenant: string; defaultAccountId: number | null; darkMailBodies: boolean; autoLockMinutes: number; notifyMutedAccounts: number[]; calendarHiddenLabels: Record<string, string[]>; }
 export interface LockStatus { hasPin: boolean; length: number | null; retryAfter: number; }
 export interface UnlockResult { ok: boolean; retryAfter: number; }
 export interface SavedFile { path: string; name: string; size: number; }
@@ -75,6 +73,7 @@ export interface Api {
   'app:pickFiles': () => SavedFile[];
   'app:pickFile': (filters: { name: string; extensions: string[] }[]) => { path: string; name: string; content: string } | null;
   'app:window': (action: 'minimize' | 'close' | 'modal' | 'modeless') => void;
+  'icarus:summon': (x: number, y: number) => 'summoned' | 'installing' | 'failed';
   'settings:get': () => Settings;
   'settings:set': (patch: Partial<Settings>) => Settings;
   'lock:status': () => LockStatus;
@@ -84,7 +83,6 @@ export interface Api {
   'accounts:list': () => Account[];
   'accounts:reorder': (ids: number[]) => Account[];
   'accounts:oauthReady': () => Record<OAuthProvider, boolean>;
-  /** domain: only accept accounts of this Google Workspace domain (EliasDH Mail = eliasdh.com) */
   'accounts:connect': (provider: OAuthProvider, domain?: string) => Account;
   'accounts:discover': (email: string, password: string, username?: string) => DiscoverResult;
   'accounts:add': (input: AccountInput) => Account;
@@ -123,11 +121,9 @@ export interface Api {
   'rules:save': (rule: Partial<MailRule>) => MailRule[];
   'rules:remove': (id: number) => MailRule[];
   'rules:reorder': (ids: number[]) => MailRule[];
-  /** apply the rules (or one rule) to the mail that is in the inbox now */
   'rules:run': (id?: number | null) => RuleRunResult;
   'calendar:list': () => Calendar[];
   'calendar:add': (input: CalendarInput) => Calendar[];
-  /** name, colour, visibility, and for ICS / CalDAV calendars the link, a new file or the login */
   'calendar:update': (id: number, patch: Partial<Calendar> & { password?: string; icsData?: string }) => Calendar[];
   'calendar:remove': (id: number) => Calendar[];
   'calendar:sync': (id?: number | null) => Calendar[];
@@ -136,22 +132,17 @@ export interface Api {
   'calendar:deleteEvent': (id: number) => void;
   'signatures:list': () => Signature[];
   'signatures:save': (input: SignatureInput) => Signature[];
-  /** edit a shared signature for one mailbox only */
   'signatures:fork': (id: number, accountId: number, input: SignatureInput) => Signature[];
   'signatures:remove': (id: number) => Signature[];
-  /** copy or move every event of one calendar to another (any provider) */
   'calendar:transfer': (fromId: number, toId: number, mode: 'copy' | 'move') => CalendarTransferResult;
   'calendar:setCategories': (id: number, names: string[]) => CalendarEvent | null;
-  /** put the labels of one calendar's events onto the same events in another calendar */
   'calendar:labels': () => CalendarLabels[];
   'calendar:copyLabels': (fromId: number, toId: number) => CalendarLabelsResult;
   'contacts:list': (query?: string) => Contact[];
   'contacts:sources': () => ContactSource[];
   'contacts:photos': () => Record<string, string>;
-  /** toId -1 = the local DHMail address book */
   'contacts:copy': (fromId: number, toId: number) => ContactCopyResult;
   'contacts:copyOne': (contactId: number, toId: number) => ContactCopyResult;
-  /** new contact in an account's address book (Google, Outlook or CardDAV) */
   'contacts:createIn': (input: ContactInput, toId: number) => ContactCopyResult;
   'contacts:addSource': (input: ContactSourceInput) => ContactSource[];
   'contacts:removeSource': (id: number) => ContactSource[];
@@ -172,7 +163,6 @@ export interface Events {
   'notification:open': MessageRef;
   'theme:system': { dark: boolean };
   'settings:changed': Settings;
-  /** a message for the user that comes from background work */
   'app:notice': { message: string; kind: 'info' | 'success' | 'error' };
 }
 export type EventChannel = keyof Events;

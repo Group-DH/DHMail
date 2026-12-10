@@ -10,7 +10,8 @@
     <div class="titlebar-right">
       @if (busy()) {<span class="titlebar-sync" [title]="'APP.COMMON.SYNCING' | translate"><span class="spinner"></span></span>}
       @if (errors()) {<a class="titlebar-error" routerLink="/settings" [title]="'APP.COMMON.ACCOUNT_ERRORS' | translate:{count: errors()}"><app-icon name="alert"></app-icon></a>}
-      <select class="titlebar-lang" [ngModel]="store.settings().language" (ngModelChange)="setLanguage($event)" [attr.aria-label]="'APP.SETTINGS.LANGUAGE' | translate"><option value="nl">NL</option><option value="en">EN</option></select>
+      <select class="titlebar-lang" [ngModel]="store.settings().language" (ngModelChange)="setLanguage($event)" [attr.aria-label]="'APP.SETTINGS.LANGUAGE' | translate"><option value="nl">NL</option><option value="en">EN</option><option value="fr">FR</option><option value="de">DE</option></select>
+      <app-icarus-button [label]="'APP.COMMON.ICARUS' | translate" (summon)="summonIcarus($event)"></app-icarus-button>
       <button type="button" class="titlebar-theme" (click)="toggleTheme()" [title]="(theme.dark() ? 'APP.COMMON.LIGHT_MODE' : 'APP.COMMON.DARK_MODE') | translate" [attr.aria-label]="(theme.dark() ? 'APP.COMMON.LIGHT_MODE' : 'APP.COMMON.DARK_MODE') | translate"><app-icon [name]="theme.dark() ? 'sun' : 'moon'"></app-icon></button>
     </div>
     <app-window-dots [disabled]="theme.modal()" [minimizeLabel]="'APP.COMMON.MINIMIZE' | translate" [closeLabel]="'APP.COMMON.CLOSE' | translate" (minimize)="minimizeWindow()" (close)="closeWindow()"></app-window-dots>

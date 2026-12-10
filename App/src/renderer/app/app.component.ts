@@ -22,8 +22,9 @@ import { LockService } from './core/lock.service';
 import { LockScreenComponent } from './shared/lock-screen.component';
 import { UndoBarComponent } from './shared/undo-bar.component';
 import { enableCustomSelects } from './core/custom-select';
-import { AppInfo } from '../../shared/types';
-@Component({ selector: 'app-root', standalone: true, imports: [RouterModule, FormsModule, TranslatePipe, IconComponent, LogoComponent, OverlaysComponent, LockScreenComponent, UndoBarComponent, WindowDotsComponent], templateUrl: './app.component.html', styleUrl: './app.component.css' })
+import { IcarusButtonComponent } from './shared/icarus-button.component';
+import { AppInfo, Language } from '../../shared/types';
+@Component({ selector: 'app-root', standalone: true, imports: [RouterModule, FormsModule, TranslatePipe, IconComponent, LogoComponent, OverlaysComponent, LockScreenComponent, UndoBarComponent, WindowDotsComponent, IcarusButtonComponent], templateUrl: './app.component.html', styleUrl: './app.component.css' })
 export class AppComponent {
   readonly store = inject(StoreService);
   readonly theme = inject(ThemeService);
@@ -39,16 +40,15 @@ export class AppComponent {
   readonly aboutInfo = signal<AppInfo | null>(null);
   readonly errors = computed(() => Object.values(this.store.statuses()).filter(s => s.state === 'error').length);
   constructor() { this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(e => { const seg = (e as NavigationEnd).urlAfterRedirects.split(/[/?#]/).filter(Boolean)[0] as any; this.state.module.set(seg || 'mail'); }); effect(() => { if (this.lock.mode() === 'unlocked') untracked(() => this.openApp()); }); this.watchModals(); enableCustomSelects(); this.boot(); }
-  // dim + disable the native window buttons whenever a dialog backdrop (.overlay) is on screen
   private watchModals() { inject(NgZone).runOutsideAngular(() => { let queued = false; const check = () => { queued = false; this.theme.setModal(!!document.querySelector('.overlay')); }; new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(check); } }).observe(document.body, { childList: true, subtree: true }); }); }
-  // settings first (theme + language for the lock screen), then the PIN; app data only loads once unlocked
   private async boot() { try { this.bridge.on('settings:changed', s => this.store.applySettings(s)); this.store.applySettings(await this.bridge.invoke('settings:get')); await this.lock.start(); } catch (err) { this.failed.set(err instanceof Error ? err.message : String(err)); } }
   private async openApp() { if (this.initializing || this.store.ready()) return; this.initializing = true; try { await this.store.init(); if (!this.store.accounts().length) this.router.navigate(['/welcome']); this.bridge.on('app:notice', n => this.toast.show(n.message, n.kind)); this.bridge.on('notification:open', ref => { this.state.pendingOpen.set(ref); this.router.navigate(['/mail']); }); } catch (err) { this.failed.set(err instanceof Error ? err.message : String(err)); } finally { this.initializing = false; } }
   openAbout() { this.aboutOpen.set(true); if (!this.aboutInfo()) this.bridge.invoke('app:info').then(i => this.aboutInfo.set(i)).catch(() => {}); }
   openSite() { this.bridge.invoke('app:openExternal', 'https://group-dh.com').catch(() => {}); }
-  setLanguage(language: 'nl' | 'en') { this.store.saveSettings({ language }).catch(e => this.toast.error(e)); }
+  setLanguage(language: Language) { this.store.saveSettings({ language }).catch(e => this.toast.error(e)); }
   minimizeWindow() { this.bridge.invoke('app:window', 'minimize').catch(() => {}); }
   closeWindow() { this.bridge.invoke('app:window', 'close').catch(() => {}); }
+  summonIcarus(e: { x: number; y: number; done: (result: string) => void }) { this.bridge.invoke('icarus:summon', e.x, e.y).then(r => e.done(r), () => e.done('failed')); }
   toggleTheme() { const next = this.theme.dark() ? 'light' : 'dark'; this.store.saveSettings({ theme: next }).catch(e => this.toast.error(e)); }
   submitSearch() { if (this.state.module() !== 'mail') this.router.navigate(['/mail']); this.state.searchSubmit.update(n => n + 1); }
   clearSearch() { this.state.search.set(''); this.state.searchSubmit.update(n => n + 1); }

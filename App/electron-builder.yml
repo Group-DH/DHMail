@@ -12,8 +12,14 @@ extraResources:
   - from: oauth.json
     to: oauth.json
 asar: true
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
 win:
-  # one file for users: the installer (it also updates an existing installation)
   target:
     - target: nsis
       arch:
@@ -31,7 +37,6 @@ nsis:
   uninstallDisplayName: DHMail
   include: build/installer.nsh
   differentialPackage: false
-  # the installer always speaks English
   installerLanguages:
     - en_US
   language: '1033'

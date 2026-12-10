@@ -6,12 +6,10 @@
 
 import { BrowserWindow, clipboard, Menu, MenuItemConstructorOptions } from 'electron';
 import { getSettings } from './core/settings';
-const TEXT = { nl: { cut: 'Knippen', copy: 'Kopiëren', paste: 'Plakken', selectAll: 'Alles selecteren', copyLink: 'Linkadres kopiëren', copyEmail: 'E-mailadres kopiëren', addWord: 'Toevoegen aan woordenboek' }, en: { cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select all', copyLink: 'Copy link address', copyEmail: 'Copy email address', addWord: 'Add to dictionary' } };
-// Electron has no right-click menu of its own: give selected text, links and input fields the usual Copy / Paste menu.
-// Places that open their own DHMail menu (mail rows, contacts, …) cancel the event, so this only appears where nothing else does.
+const TEXT = { nl: { cut: 'Knippen', copy: 'Kopiëren', paste: 'Plakken', selectAll: 'Alles selecteren', copyLink: 'Linkadres kopiëren', copyEmail: 'E-mailadres kopiëren', addWord: 'Toevoegen aan woordenboek' }, en: { cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select all', copyLink: 'Copy link address', copyEmail: 'Copy email address', addWord: 'Add to dictionary' }, fr: { cut: 'Couper', copy: 'Copier', paste: 'Coller', selectAll: 'Tout sélectionner', copyLink: "Copier l'adresse du lien", copyEmail: "Copier l'adresse e-mail", addWord: 'Ajouter au dictionnaire' }, de: { cut: 'Ausschneiden', copy: 'Kopieren', paste: 'Einfügen', selectAll: 'Alles auswählen', copyLink: 'Linkadresse kopieren', copyEmail: 'E-Mail-Adresse kopieren', addWord: 'Zum Wörterbuch hinzufügen' } };
 export function attachContextMenu(win: BrowserWindow) {
   win.webContents.on('context-menu', (_e, p) => {
-    const t = TEXT[getSettings().language === 'en' ? 'en' : 'nl'];
+    const t = TEXT[getSettings().language] ?? TEXT.en;
     const items: MenuItemConstructorOptions[] = [];
     if (p.misspelledWord) { for (const s of p.dictionarySuggestions.slice(0, 5)) items.push({ label: s, click: () => win.webContents.replaceMisspelling(s) }); items.push({ label: t.addWord, click: () => win.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord) }, { type: 'separator' }); }
     const link = p.linkURL || '';

@@ -8,6 +8,6 @@ import { safeStorage } from 'electron';
 import { get, run } from './db';
 const canEncrypt = () => safeStorage.isEncryptionAvailable();
 export function setSecret(owner: string, value: string) { const blob = canEncrypt() ? safeStorage.encryptString(value) : Buffer.from('plain:' + value, 'utf8'); run('INSERT INTO secrets(owner, value) VALUES(?, ?) ON CONFLICT(owner) DO UPDATE SET value = excluded.value', owner, blob); }
-export function getSecret(owner: string): string | null { const row = get<{ value: Uint8Array }>('SELECT value FROM secrets WHERE owner = ?', owner); if (!row) return null; const buf = Buffer.from(row.value); if (buf.subarray(0, 6).toString('utf8') === 'plain:') return buf.subarray(6).toString('utf8'); return canEncrypt() ? safeStorage.decryptString(buf) : null; }
+export function getSecret(owner: string): string | null { const row = get<{ value: Uint8Array }>('SELECT value FROM secrets WHERE owner = ?', owner); if (!row) return null; const buf = Buffer.from(row.value); const plain = buf.subarray(0, 6).toString('utf8') === 'plain:'; if (canEncrypt()) { if (plain) return null; try { return safeStorage.decryptString(buf); } catch { return null; } } return plain ? buf.subarray(6).toString('utf8') : null; }
 export function deleteSecret(owner: string) { run('DELETE FROM secrets WHERE owner = ?', owner); }
 export function deleteSecretsFor(prefix: string) { run('DELETE FROM secrets WHERE owner LIKE ?', prefix + '%'); }
