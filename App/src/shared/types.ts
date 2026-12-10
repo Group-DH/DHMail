@@ -74,7 +74,7 @@ export interface Api {
   'geo:suggest': (query: string, lang?: string) => PlaceSuggestion[];
   'app:pickFiles': () => SavedFile[];
   'app:pickFile': (filters: { name: string; extensions: string[] }[]) => { path: string; name: string; content: string } | null;
-  'app:titleBar': (colors: { color: string; symbolColor: string; modal?: boolean }) => void;
+  'app:window': (action: 'minimize' | 'close' | 'modal' | 'modeless') => void;
   'settings:get': () => Settings;
   'settings:set': (patch: Partial<Settings>) => Settings;
   'lock:status': () => LockStatus;
@@ -171,6 +171,7 @@ export interface Events {
   'sync:state': SyncState;
   'notification:open': MessageRef;
   'theme:system': { dark: boolean };
+  'settings:changed': Settings;
   /** a message for the user that comes from background work */
   'app:notice': { message: string; kind: 'info' | 'success' | 'error' };
 }

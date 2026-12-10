@@ -6,10 +6,12 @@
 
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { BridgeService } from '../core/bridge.service';
 import { LockService } from '../core/lock.service';
 import { IconComponent } from './icon.component';
 import { LogoComponent } from './logo.component';
 import { ToastService } from './toast.service';
+import { WindowDotsComponent } from './window-dots.component';
 
 type Step = 'enter' | 'current' | 'new' | 'confirm';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'enter'];
@@ -18,7 +20,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'enter']
   selector: 'app-lock-screen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, IconComponent, LogoComponent],
+  imports: [TranslatePipe, IconComponent, LogoComponent, WindowDotsComponent],
   templateUrl: './lock-screen.component.html',
   styleUrl: './lock-screen.component.css'
 })
@@ -27,6 +29,9 @@ export class LockScreenComponent {
   private translate = inject(TranslateService);
   private host = inject(ElementRef<HTMLElement>);
   private toast = inject(ToastService);
+  private bridge = inject(BridgeService);
+  minimizeWindow() { this.bridge.invoke('app:window', 'minimize').catch(() => {}); }
+  closeWindow() { this.bridge.invoke('app:window', 'close').catch(() => {}); }
   readonly keys = KEYS;
   readonly step = signal<Step>(this.firstStep());
   readonly entry = signal('');

@@ -31,7 +31,8 @@ import { bus, log } from './core/bus';
 import { suggestPlaces } from './geo';
 import { changePin, isUnlocked, lockStatus, setupPin, unlock } from './core/lock';
 import { testNotification } from './notify';
-const OPEN_WHILE_LOCKED = new Set(['app:info', 'app:titleBar', 'settings:get', 'lock:status', 'lock:setup', 'lock:unlock']);
+import { writeGroupTheme } from './core/group-theme';
+const OPEN_WHILE_LOCKED = new Set(['app:info', 'app:window', 'settings:get', 'lock:status', 'lock:setup', 'lock:unlock']);
 type Handlers = { [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>> };
 export function activateAccount(account: Account) { mail.startAccount(account); importOutlookCategories(account).catch(err => log('outlook categories failed', err?.message)); cal.ensureAccountCalendars(account); contacts.ensureAccountSources(account); cal.syncAccountCalendars(account).catch(err => log('calendar activation failed', err?.message)); if (account.features.contacts) contacts.syncAllContacts().catch(err => log('contacts activation failed', err?.message)); }
 export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: () => BrowserWindow | null) {
@@ -44,9 +45,9 @@ export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: 
     'app:openExternal': url => { if (/^(https?|mailto|tel):/i.test(url)) shell.openExternal(url); },
     'app:pickFiles': async () => { const r = await dialog.showOpenDialog(win()!, { properties: ['openFile', 'multiSelections'] }); return Promise.all(r.filePaths.map(async p => ({ path: p, name: basename(p), size: (await stat(p)).size }))); },
     'app:pickFile': async filters => { const r = await dialog.showOpenDialog(win()!, { properties: ['openFile'], filters }); const p = r.filePaths[0]; if (!p) return null; return { path: p, name: basename(p), content: await readFile(p, 'utf8') }; },
-    'app:titleBar': colors => { try { const w = win(); w?.setTitleBarOverlay({ color: colors.color, symbolColor: colors.symbolColor, height: 40 }); if (w && typeof colors.modal === 'boolean') { w.setMinimizable(!colors.modal); w.setMaximizable(!colors.modal); w.setClosable(!colors.modal); } } catch {} },
+    'app:window': action => { const w = win(); if (!w) return; if (action === 'minimize') w.minimize(); else if (action === 'close') w.close(); else if (action === 'modal' || action === 'modeless') { const modal = action === 'modal'; w.setMinimizable(!modal); w.setMaximizable(!modal); w.setClosable(!modal); } },
     'settings:get': () => getSettings(),
-    'settings:set': patch => setSettings(patch),
+    'settings:set': patch => { const saved = setSettings(patch); if (patch.theme) writeGroupTheme(saved.theme); return saved; },
     'lock:status': () => lockStatus(),
     'lock:setup': pin => setupPin(String(pin ?? '')),
     'lock:unlock': pin => unlock(String(pin ?? '')),

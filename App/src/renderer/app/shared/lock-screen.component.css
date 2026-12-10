@@ -31,3 +31,4 @@ app-logo { --logo-size: 40px; justify-content: center; }
 .lock-cancel { margin-top: 14px; }
 .shake { animation: shake 0.4s; }
 @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.lock-dots { position: absolute; top: 0; right: 0; height: 40px; }

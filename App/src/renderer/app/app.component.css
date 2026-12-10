@@ -5,9 +5,10 @@
 **/
 
 .shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; background: var(--background); }
-.titlebar { display: flex; align-items: center; gap: 16px; height: 40px; flex: none; padding: 0 0 0 12px; -webkit-app-region: drag; user-select: none; }
+.titlebar { display: flex; align-items: center; gap: 16px; height: 40px; flex: none; padding: 0 0 0 12px; background: #eef1f5; -webkit-app-region: drag; user-select: none; }
+:host-context([data-theme="dark"]) .titlebar { background: #060709; }
 .titlebar button, .titlebar input, .titlebar a { -webkit-app-region: no-drag; }
-.titlebar-brand { display: inline-flex; align-items: center; padding: 3px 6px; margin-left: -6px; border: none; border-radius: 8px; background: none; text-decoration: none; cursor: pointer; transition: background 0.15s; --logo-size: 24px; }
+.titlebar-brand { display: inline-flex; align-items: center; height: 30px; padding: 0 8px 0 6px; margin-left: -6px; border: none; border-radius: 8px; background: none; text-decoration: none; transition: background 0.15s; --logo-size: 24px; --logo-word-size: 15px; --logo-color: #4f94f0; }
 .titlebar-brand:hover { background: var(--hover); }
 .about-dialog { --about-bg: #f6f7f9; --about-title: #4f94f0; --about-muted: #4f5a66; --about-link: #0f54ae; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 400px; padding: 26px 24px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--about-bg); color: var(--text); box-shadow: var(--shadow); text-align: center; overflow: hidden; animation: pop 0.16s ease-out; }
 :host-context([data-theme="dark"]) .about-dialog { --about-bg: #0d1016; --about-title: #86b6ff; --about-muted: #a3adb8; --about-link: #86b6ff; }
@@ -26,8 +27,11 @@
 .titlebar-search input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: none; color: var(--text); font-size: 13.5px; }
 .titlebar-search input::-webkit-search-cancel-button { display: none; }
 .titlebar-search--hidden { visibility: hidden; }
-.titlebar-right { display: flex; align-items: center; gap: 4px; }
-.titlebar-controls { width: 138px; flex: none; }
+.titlebar-right { display: flex; align-items: center; gap: 2px; padding-left: 6px; }
+.titlebar app-window-dots { margin-left: -12px; }
+.titlebar-theme { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 30px; padding: 0; border: none; border-radius: 8px; background: none; color: var(--secondary); transition: background 0.15s, color 0.15s; }
+.titlebar-theme:hover { background: var(--hover); color: var(--text); }
+.titlebar-theme app-icon { --icon-size: 18px; }
 .titlebar-sync { display: inline-flex; align-items: center; padding: 0 6px; }
 .titlebar-error { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; color: var(--danger); }
 .titlebar-error app-icon { --icon-size: 18px; }
@@ -42,5 +46,5 @@
 .rail-badge { position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #fff; color: var(--primary); font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; }
 .rail-spacer { flex: 1; }
 .content { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-.titlebar-lang { -webkit-app-region: no-drag; height: 30px; margin-right: 4px; padding: 0 22px 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center / 12px; color: var(--text); font-size: 12px; font-weight: 700; letter-spacing: 0.3px; }
-.titlebar-lang:hover { border-color: var(--primary); }
+.titlebar-lang { -webkit-app-region: no-drag; height: 28px; padding: 0 22px 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center / 12px; color: var(--text); font-size: 12px; font-weight: 700; letter-spacing: 0.3px; appearance: none; transition: border-color 0.15s; }
+.titlebar-lang:hover, .titlebar-lang:focus, .titlebar-lang.cselect-open { border-color: var(--primary); outline: none; }
