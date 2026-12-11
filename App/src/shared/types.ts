@@ -26,7 +26,6 @@ export interface MessageBody extends MessageSummary { html: string | null; text:
 export interface ListQuery { accountId: number; folderId: number; offset: number; limit: number; search?: string; unreadOnly?: boolean; flaggedOnly?: boolean; categoryId?: number | null; }
 export interface ListResult { messages: MessageSummary[]; related?: MessageSummary[]; total: number; serverTotal: number; }
 export interface MessageRef { accountId: number; folderId: number; uid: number; }
-export type LaunchTarget = { kind: 'mail'; ref: MessageRef } | { kind: 'calendar'; date: string; eventId: number | null };
 export interface OutgoingAttachment { filename: string; path?: string; contentBase64?: string; contentType?: string; size: number; }
 export interface OutgoingMail { icalEvent?: { method: string; content: string }; accountId: number; from?: string; to: string[]; cc: string[]; bcc: string[]; subject: string; html: string; text?: string; attachments: OutgoingAttachment[]; inReplyTo?: string | null; references?: string[]; answered?: MessageRef | null; forwardOf?: MessageRef | null; draftUid?: number | null; }
 export interface DraftResult { uid: number | null; }
@@ -67,7 +66,6 @@ export interface AppInfo { version: string; dataPath: string; platform: string; 
 export interface SyncState { accountId: number | null; kind: 'mail' | 'calendar' | 'contacts'; busy: boolean; message?: string; }
 export interface Api {
   'app:info': () => AppInfo;
-  'app:launch': () => LaunchTarget | null;
   'app:testNotification': () => boolean;
   'app:copyText': (text: string) => void;
   'app:openExternal': (url: string) => void;
@@ -163,7 +161,6 @@ export interface Events {
   'contacts:changed': { sourceId: number | null };
   'sync:state': SyncState;
   'notification:open': MessageRef;
-  'app:launch': null;
   'theme:system': { dark: boolean };
   'settings:changed': Settings;
   'app:notice': { message: string; kind: 'info' | 'success' | 'error' };

@@ -33,7 +33,6 @@ import { changePin, isUnlocked, lockStatus, setupPin, unlock } from './core/lock
 import { testNotification } from './notify';
 import { writeGroupTheme } from './core/group-theme';
 import { summonIcarus } from './icarus';
-import { takeLaunch } from './launch';
 const safeName = (name: string) => basename(String(name ?? '').replace(/[\\/]/g, '_')).replace(/[<>:"|?*\x00-\x1f]/g, '_').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 180) || 'attachment';
 const OPEN_WHILE_LOCKED = new Set(['app:info', 'app:window', 'settings:get', 'lock:status', 'lock:setup', 'lock:unlock', 'icarus:summon']);
 type Handlers = { [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>> };
@@ -41,7 +40,6 @@ export function activateAccount(account: Account) { mail.startAccount(account); 
 export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: () => BrowserWindow | null) {
   const win = () => getWindow() ?? undefined;
   const handlers: Handlers = {
-    'app:launch': () => takeLaunch(),
     'app:info': () => ({ version: app.getVersion(), dataPath: app.getPath('userData'), platform: process.platform }),
     'app:testNotification': () => testNotification(focusWindow),
     'app:copyText': text => { clipboard.writeText(String(text ?? '')); },
