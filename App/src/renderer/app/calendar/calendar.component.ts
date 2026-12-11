@@ -4,12 +4,13 @@
     * @since 16/11/2026
 **/
 
-import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { StoreService } from '../core/store.service';
 import { BridgeService } from '../core/bridge.service';
+import { AppStateService } from '../core/app-state.service';
 import { addDays, contrast, dayKey, htmlToPlain, isoWeek, sameDay, startOfDay, startOfWeek, timeShort, toLocalInput } from '../core/format';
 import { IconComponent } from '../shared/icon.component';
 import { ToastService } from '../shared/toast.service';
@@ -33,6 +34,7 @@ export interface AllDayPlaced { event: CalendarEvent; col: number; span: number;
 export class CalendarComponent implements OnDestroy {
   readonly store = inject(StoreService);
   private bridge = inject(BridgeService);
+  private state = inject(AppStateService);
   private toast = inject(ToastService);
   private dialogs = inject(DialogsService);
   private router = inject(Router);
@@ -84,7 +86,7 @@ export class CalendarComponent implements OnDestroy {
   readonly miniDays = computed(() => { const m = this.miniMonth(); const start = startOfWeek(new Date(m.getFullYear(), m.getMonth(), 1), this.weekStart()); const out: { date: Date; inMonth: boolean; today: boolean; selected: boolean; week: number }[] = []; const { start: rs, end: re } = this.range(); for (let i = 0; i < 42; i++) { const d = addDays(start, i); out.push({ date: d, inMonth: d.getMonth() === m.getMonth(), today: sameDay(d, this.now()), selected: d >= rs && d < re, week: isoWeek(d) }); } return out; });
   readonly weekdayNames = computed(() => { const loc = this.store.locale(); const start = startOfWeek(new Date(2024, 0, 1), this.weekStart()); return Array.from({ length: 7 }, (_, i) => addDays(start, i).toLocaleDateString(loc, { weekday: 'short' })); });
   readonly nowTop = computed(() => (this.now().getHours() * 60 + this.now().getMinutes()) / 60 * HOUR_PX);
-  constructor() { this.load(); this.loadLabels(); this.offs.push(this.bridge.on('calendar:changed', () => { this.load(); this.loadLabels(); })); this.tick = setInterval(() => this.now.set(new Date()), 60_000); }
+  constructor() { effect(() => { const day = this.state.pendingDay(); if (day) { this.state.pendingDay.set(null); untracked(() => this.showLaunchDay(day.date, day.eventId)); } }); this.load(); this.loadLabels(); this.offs.push(this.bridge.on('calendar:changed', () => { this.load(); this.loadLabels(); })); this.tick = setInterval(() => this.now.set(new Date()), 60_000); }
   ngOnDestroy() { this.offs.forEach(f => f()); clearInterval(this.tick); this.clearDragCursor(); }
   plain = htmlToPlain;
   /** only real all-day events go to the row at the top; timed events stay in the time grid, also when they run over several days */
@@ -118,6 +120,7 @@ export class CalendarComponent implements OnDestroy {
   setView(v: View) { this.view.set(v); this.load(); }
   go(n: number) { const v = this.view(); const c = this.cursor(); const next = v === 'month' ? new Date(c.getFullYear(), c.getMonth() + n, 1) : addDays(c, n * (v === 'day' ? 1 : 7)); this.cursor.set(next); this.miniMonth.set(new Date(next.getFullYear(), next.getMonth(), 1)); this.load(); }
   today() { const t = startOfDay(new Date()); this.cursor.set(t); this.miniMonth.set(new Date(t.getFullYear(), t.getMonth(), 1)); this.load(); }
+  private showLaunchDay(date: string, eventId: number | null) { const [y, m, d] = date.split('-').map(Number); this.view.set('day'); this.cursor.set(new Date(y, m - 1, d)); this.miniMonth.set(new Date(y, m - 1, 1)); this.selectedId.set(eventId); this.load(); }
   pickDay(d: Date) { this.cursor.set(startOfDay(d)); if (this.view() === 'month' && d.getMonth() !== this.miniMonth().getMonth()) this.miniMonth.set(new Date(d.getFullYear(), d.getMonth(), 1)); this.load(); }
   openDay(d: Date) { this.cursor.set(startOfDay(d)); this.view.set('day'); this.load(); }
   miniGo(n: number) { const m = this.miniMonth(); this.miniMonth.set(new Date(m.getFullYear(), m.getMonth() + n, 1)); }
