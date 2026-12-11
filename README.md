@@ -6,15 +6,20 @@
 
 1. [📘Table of Contents](#📘table-of-contents)
 2. [🖖Introduction](#🖖introduction)
-3. [🔗Links](#🔗links)
+3. [💾Install](#💾install)
+4. [🔗Links](#🔗links)
 
 ---
 
 ## 🖖Introduction
 
-DHMail is a desktop mail, calendar and contacts client for Windows by Group DH. It connects to Outlook and Google with one click, or to any other mailbox over IMAP and SMTP, and keeps everything on your own computer.
+DHMail is mail, calendar and contacts in one app, by Group DH.
 
-I kindly request your thorough examination and absorption of the comprehensive documentation incorporated within the confines of this repository. Your diligent review of the diverse materials provided herein will undoubtedly enhance your understanding of the intricacies and nuances associated with the contents therein.
+## 💾Install
+
+1. Go to the [latest release](https://github.com/Group-DH/DHMail/releases/latest).
+2. Download `DHMail-Setup-vX.Y.Z.exe` and run it.
+3. Done.
 
 Please also see following documents:
 - [LICENSE](LICENSE.md)
