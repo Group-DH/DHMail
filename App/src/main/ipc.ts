@@ -32,6 +32,7 @@ import { suggestPlaces } from './geo';
 import { changePin, isUnlocked, lockStatus, setupPin, unlock } from './core/lock';
 import { testNotification } from './notify';
 import { writeGroupTheme } from './core/group-theme';
+import { writeGroupLanguage } from './core/group-language';
 import { summonIcarus } from './icarus';
 const safeName = (name: string) => basename(String(name ?? '').replace(/[\\/]/g, '_')).replace(/[<>:"|?*\x00-\x1f]/g, '_').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 180) || 'attachment';
 const OPEN_WHILE_LOCKED = new Set(['app:info', 'app:window', 'settings:get', 'lock:status', 'lock:setup', 'lock:unlock', 'icarus:summon']);
@@ -50,7 +51,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: 
     'app:window': action => { const w = win(); if (!w) return; if (action === 'minimize') w.minimize(); else if (action === 'close') w.close(); else if (action === 'modal' || action === 'modeless') { const modal = action === 'modal'; w.setMinimizable(!modal); w.setMaximizable(!modal); w.setClosable(!modal); } },
     'settings:get': () => getSettings(),
     'icarus:summon': (x, y) => summonIcarus(win() ?? null, Number(x), Number(y)),
-    'settings:set': patch => { const saved = setSettings(patch); if (patch.theme) writeGroupTheme(saved.theme); return saved; },
+    'settings:set': patch => { const saved = setSettings(patch); if (patch.theme) writeGroupTheme(saved.theme); if (patch.language) writeGroupLanguage(saved.language); return saved; },
     'lock:status': () => lockStatus(),
     'lock:setup': pin => setupPin(String(pin ?? '')),
     'lock:unlock': pin => unlock(String(pin ?? '')),
