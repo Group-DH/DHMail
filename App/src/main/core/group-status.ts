@@ -15,7 +15,9 @@ import { eventsBetween } from '../calendar';
 
 const folder = () => join(app.getPath('appData'), 'Group DH');
 const file = () => join(folder(), 'mail.json');
+const composeFile = () => join(folder(), 'compose.json');
 let timer: NodeJS.Timeout | null = null;
+let composing = false;
 
 function unread(): number {
   const muted = new Set(getSettings().notifyMutedAccounts ?? []);
@@ -41,6 +43,15 @@ export function writeGroupStatus() {
   } catch {}
 }
 
+export function setComposing(on: boolean) {
+  composing = on === true;
+  try {
+    mkdirSync(folder(), { recursive: true });
+    writeFileSync(composeFile() + '.tmp', JSON.stringify({ updated: new Date().toISOString(), pid: process.pid, composing }), 'utf8');
+    renameSync(composeFile() + '.tmp', composeFile());
+  } catch {}
+}
+
 function soon() {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => { timer = null; writeGroupStatus(); }, 1500);
@@ -50,4 +61,6 @@ export function startGroupStatus() {
   bus.on('event', (channel: string) => { if (channel === 'mail:counts' || channel === 'calendar:changed') soon(); });
   setInterval(writeGroupStatus, 60_000).unref();
   writeGroupStatus();
+  setComposing(false);
+  app.on('will-quit', () => setComposing(false));
 }

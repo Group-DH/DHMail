@@ -34,8 +34,9 @@ import { testNotification } from './notify';
 import { writeGroupTheme } from './core/group-theme';
 import { writeGroupLanguage } from './core/group-language';
 import { summonIcarus } from './icarus';
+import { setComposing } from './core/group-status';
 const safeName = (name: string) => basename(String(name ?? '').replace(/[\\/]/g, '_')).replace(/[<>:"|?*\x00-\x1f]/g, '_').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 180) || 'attachment';
-const OPEN_WHILE_LOCKED = new Set(['app:info', 'app:window', 'settings:get', 'lock:status', 'lock:setup', 'lock:unlock', 'icarus:summon']);
+const OPEN_WHILE_LOCKED = new Set(['app:info', 'app:window', 'settings:get', 'lock:status', 'lock:setup', 'lock:unlock', 'icarus:summon', 'icarus:composing']);
 type Handlers = { [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>> };
 export function activateAccount(account: Account) { mail.startAccount(account); importOutlookCategories(account).catch(err => log('outlook categories failed', err?.message)); cal.ensureAccountCalendars(account); contacts.ensureAccountSources(account); cal.syncAccountCalendars(account).catch(err => log('calendar activation failed', err?.message)); if (account.features.contacts) contacts.syncAllContacts().catch(err => log('contacts activation failed', err?.message)); }
 export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: () => BrowserWindow | null) {
@@ -51,6 +52,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null, focusWindow: 
     'app:window': action => { const w = win(); if (!w) return; if (action === 'minimize') w.minimize(); else if (action === 'close') w.close(); else if (action === 'modal' || action === 'modeless') { const modal = action === 'modal'; w.setMinimizable(!modal); w.setMaximizable(!modal); w.setClosable(!modal); } },
     'settings:get': () => getSettings(),
     'icarus:summon': (x, y) => summonIcarus(win() ?? null, Number(x), Number(y)),
+    'icarus:composing': on => setComposing(on === true),
     'settings:set': patch => { const saved = setSettings(patch); if (patch.theme) writeGroupTheme(saved.theme); if (patch.language) writeGroupLanguage(saved.language); return saved; },
     'lock:status': () => lockStatus(),
     'lock:setup': pin => setupPin(String(pin ?? '')),

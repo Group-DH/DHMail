@@ -74,6 +74,7 @@ export interface Api {
   'app:pickFile': (filters: { name: string; extensions: string[] }[]) => { path: string; name: string; content: string } | null;
   'app:window': (action: 'minimize' | 'close' | 'modal' | 'modeless') => void;
   'icarus:summon': (x: number, y: number) => 'summoned' | 'installing' | 'failed';
+  'icarus:composing': (on: boolean) => void;
   'settings:get': () => Settings;
   'settings:set': (patch: Partial<Settings>) => Settings;
   'lock:status': () => LockStatus;
